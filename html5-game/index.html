@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmilodonPay example — in-game purchase in an HTML5 game</title>
+<style>
+  body { margin: 0; background: #14101c; color: #eee; font: 16px system-ui, sans-serif; text-align: center; }
+  canvas { display: block; margin: 1rem auto; background: #1f1830; border-radius: .5rem; max-width: 100%; }
+  button { font: inherit; padding: .6rem 1.1rem; border: 0; border-radius: .5rem; background: #f2a93b; cursor: pointer; }
+</style>
+</head>
+<body>
+  <canvas id="game" width="480" height="270"></canvas>
+  <p>Crystals: <b id="crystals">0</b></p>
+  <button id="buy">Buy 100 crystals — 0.99 USDT</button>
+
+  <script src="https://pay.smilodonpay.workers.dev/sdk.js"></script>
+  <script>
+    // A tiny "game": a square bouncing around. The purchase flow is the point.
+    var ctx = document.getElementById('game').getContext('2d');
+    var x = 40, y = 40, dx = 2, dy = 1.5, crystals = 0;
+    (function frame() {
+      ctx.clearRect(0, 0, 480, 270);
+      x += dx; y += dy;
+      if (x < 0 || x > 460) dx = -dx;
+      if (y < 0 || y > 250) dy = -dy;
+      ctx.fillStyle = '#b48cff';
+      ctx.fillRect(x, y, 20, 20);
+      requestAnimationFrame(frame);
+    })();
+
+    var PLAYER_ID = 'player-42'; // your own player id
+
+    document.getElementById('buy').addEventListener('click', function () {
+      SmilodonPay.checkout({
+        key: 'pk_live_XXXXXXXX',                 // PUBLIC key from the dashboard
+        amount: 0.99,                            // USDT, at most two decimals
+        description: '100 crystals',
+        payload: PLAYER_ID + ':crystals-100',    // comes back in the webhook
+        onPaid: function (inv) {
+          // Browser-side: update the UI at once.
+          crystals += 100;
+          document.getElementById('crystals').textContent = crystals;
+
+          // A real game must NOT trust this callback for the actual grant:
+          // send inv.id to your game server, let it call
+          //   GET https://pay.smilodonpay.workers.dev/v1/invoices/{id}
+          // with the secret key, and grant the item only if status is "paid"
+          // and payload matches the player. See ../telegram-bot/bot.mjs for
+          // the same check written in Node.js.
+        },
+        onClose: function () { /* window closed without payment */ }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmilodonPay example — a pay button on a static page</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 3rem auto; padding: 0 1rem; }
+  button { font: inherit; padding: .7rem 1.2rem; border: 0; border-radius: .5rem; background: #f2a93b; cursor: pointer; }
+  #thanks { display: none; padding: 1rem; border-radius: .5rem; background: #e8f7e8; }
+</style>
+</head>
+<body>
+  <h1>Monthly plan — 4.99 USDT</h1>
+  <p>A static page. No backend, no wallet connection: the buyer sends a regular
+     USDT or USDC transfer and the page learns that it arrived.</p>
+
+  <!-- 1. The SDK. It opens the payment window over the page. -->
+  <script src="https://pay.smilodonpay.workers.dev/sdk.js"></script>
+
+  <!-- 2. The button. Replace the key with the PUBLIC key (pk_…) from your dashboard.
+          data-payload is your own order reference: it comes back in the webhook. -->
+  <button data-smilodon-key="pk_live_XXXXXXXX"
+          data-amount="4.99"
+          data-description="Monthly plan"
+          data-payload="order-1001">
+    Pay 4.99 USDT
+  </button>
+
+  <p id="thanks">Payment received. Thank you!</p>
+
+  <script>
+    // 3. Fires in the browser when the transfer is found on the blockchain.
+    //    Good for updating the page. A buyer can fake a browser event, so
+    //    deliver anything valuable only after a server-side check
+    //    (webhook or GET /v1/invoices/{id}) — see ../telegram-bot.
+    document.addEventListener('smilodon:paid', function (e) {
+      document.getElementById('thanks').style.display = 'block';
+      console.log('Paid invoice', e.detail.id, e.detail.tx_hash);
+    });
+  </script>
+</body>
+</html>
